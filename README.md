@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  Click any rendered element, describe what you want changed, and send its source context directly to Claude Code or Codex.
+  Click an element on your page, describe the change, and send it to Claude Code or Codex along with the file and line it came from.
 </p>
 
 <p align="center">
@@ -25,42 +25,43 @@
   <img width="642" height="480" alt="kapi-github-demo" src="https://github.com/user-attachments/assets/d5aecaed-568d-4f76-9ec3-2d2369ede45e" />
 </p>
 
-## Quick start
+## What it supports
 
-Run Kapi from the root of your Vue, Nuxt, or Astro project:
+| Your app | How Kapi UI is added |
+|---|---|
+| Vue with Vite | `kapi-ui/vite-plugin` |
+| Nuxt | `kapi-ui/nuxt` |
+| Astro 7 | `kapi-ui/astro` |
+
+You can send comments to Claude Code or Codex CLI (experimental), or copy them into any other coding agent. To send them directly, install the agent's CLI and sign in first.
+
+Kapi UI runs only in development. It adds nothing to your production build.
+
+## Install
+
+Run this in your project's root folder, where `package.json` is:
 
 ```bash
 npx kapi-ui
 ```
-Kapi detects your framework, adds the required integration, and starts your configured coding agent.
 
-Then run your dev server as usual and use the overlay to select and element and submit an instruction.
+The setup detects Vue, Nuxt, or Astro, asks how to handle your comments, installs `kapi-ui` as a dev dependency, and edits your config file. Then start your dev server as usual.
 
-## Supported integrations
-
-### Frameworks
-
-- Vue with Vite
-- Nuxt
-- Astro 7
-
-### Coding agents
-
-- Claude Code
-- Codex CLI
-- Any coding agent through manual copy-and-paste mode
+If setup picks the wrong framework, add `--vite`, `--nuxt`, or `--astro`. To skip the questions about agents, add `--agent claude`, `--agent codex`, or `--manual`.
 
 ## Manual installation
 
-Install Kapi as a dev dependency:
+Use these steps if you prefer to edit the config yourself. First install the package:
 
 ```bash
 npm install kapi-ui -D
 ```
 
-### Vite and Vue
+Then follow the section for your framework.
 
-Add the Kapi plugin to `vite.config.ts`:
+### Vue with Vite
+
+In `vite.config.ts` or `vite.config.js`:
 
 ```ts
 import { defineConfig } from 'vite'
@@ -68,32 +69,24 @@ import vue from '@vitejs/plugin-vue'
 import kapi from 'kapi-ui/vite-plugin'
 
 export default defineConfig({
-  plugins: [
-    vue(),
-    kapi({
-      agent: 'claude',
-    }),
-  ],
+  plugins: [vue(), kapi({ agent: 'claude' })],
 })
 ```
 
 ### Nuxt
 
-Add the Kapi plugin to `nuxt.config.ts`:
+In `nuxt.config.ts`:
 
 ```ts
 export default defineNuxtConfig({
   modules: ['kapi-ui/nuxt'],
-
-  kapi: {
-    agent: 'claude',
-  },
+  kapi: { agent: 'claude' },
 })
 ```
 
 ### Astro
 
-Add the Kapi integration to `astro.config.mjs`:
+In `astro.config.mjs`:
 
 ```ts
 import { defineConfig } from 'astro/config'
@@ -104,27 +97,35 @@ export default defineConfig({
 })
 ```
 
-Keep in mind:
+If you already have integrations, add `kapi()` to the list.
 
-- Kapi finds source locations for elements written in `.astro` files. Clicking inside a Vue, React, or other framework component points to the surrounding `.astro` element.
-- Source locations need Astro's dev toolbar setting. If `devToolbar.enabled` is `false` in your config, Kapi warns you and shows no locations.
-- Kapi only runs with `astro dev`. Nothing is added to your build.
+Astro support has two limits:
 
-## Configuration
+- Source locations point to `.astro` files only. Clicking inside a Vue, React, or other framework component points to the surrounding `.astro` element.
+- Leave Astro's `devToolbar.enabled` setting on (the default). If it is `false`, Kapi UI warns you and cannot show source locations.
 
-The required `agent` option accepts:
-```ts
-'claude' | 'codex' | false
-```
+## The `agent` option
 
-Use `false` to enable manual copy-and-paste mode without starting an agent session.
+Every setup requires it.
 
-## Shortcuts
-
-| Action | Shortcut |
+| Value | What happens |
 |---|---|
-| Select multiple elements | Drag-select across the elements, **or** hold `Shift` and click each element individually |
-| Exit comment mode | Press `Esc` to stop composing and exit comment mode |
+| `'claude'` | Sends comments to Claude Code, which edits files without asking for approval |
+| `'codex'` | Sends comments to Codex CLI, which can edit files in your project without asking |
+| `false` | No agent. You copy the comments and paste them yourself |
+
+## Use it
+
+1. Click the Kapi UI button on your page to start commenting.
+2. Click an element, type the change you want, and press `Enter`.
+3. Press the AI button to send your comments, or the copy button to copy them.
+
+While the agent works, click the Kapi UI button again to stop it. If you close the browser tab, the run is cancelled after 60 seconds.
+
+| Action | How |
+|---|---|
+| Comment on several elements | Drag across them, or hold `Shift` and click each one |
+| Cancel the comment you're writing | Press `Esc` |
 
 ## License
 
