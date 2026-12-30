@@ -1,6 +1,6 @@
 {
   "name": "kapi-ui",
-  "version": "0.3.8",
+  "version": "0.4.0",
   "description": "Visually prompt your UI",
   "scripts": {
     "test": "npm run build && node test/source-locations.mjs && node test/astro-source.mjs && node test/detect-framework.mjs && node test/tab-clients.mjs && node test/astro-setup.mjs && node test/agent-runtime.mjs",
