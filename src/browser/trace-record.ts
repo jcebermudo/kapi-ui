@@ -1,4 +1,4 @@
-import type { SourceLocation, VNodeLike } from './types.js'
+import type { ComponentInfo, SourceLocation, VNodeLike } from './types.js'
 
 // Vue re-creates vnode objects on every re-render, but a given template
 // position's `props` object is a stable identity for that call site within a
@@ -32,13 +32,39 @@ export function recordPosition<T>(file: string, line: number, column: number, vn
   return vnode
 }
 
+// Filled by astro-source.ts, which runs as a separate inline script in Astro apps.
+const astroKey = Symbol.for('kapi-ui.astro-sources')
+
 /**
- * Reads Vue's own non-enumerable `el.__vnode` back-reference (set by Vue's
- * renderer on every DOM node it creates) to recover the source location
- * recorded for that exact element, if any.
+ * The source location recorded for this exact element, if any: Astro's
+ * captured attributes, or Vue's own non-enumerable `el.__vnode` back-reference
+ * (set by Vue's renderer on every DOM node it creates).
  */
 export function findTraceFromElement(el: Element): SourceLocation | null {
+  const astro = (globalThis as { [astroKey]?: WeakMap<object, SourceLocation> })[astroKey]?.get(el)
+  if (astro) return astro
+
   const vnode = (el as Element & { __vnode?: VNodeLike }).__vnode
   const props = vnode?.props
   return (props && vnodeToPos.get(props)) ?? null
+}
+
+// Some elements have no location of their own: plain text wrappers,
+// `_createStaticVNode` content (raw innerHTML), vnodes cloned with extra props
+// (which breaks the WeakMap identity link), or markup rendered by a framework
+// island. The nearest traced ancestor is the best available approximation.
+export function findSourceLocation(el: Element): SourceLocation | null {
+  let node: Element | null = el
+  while (node) {
+    const trace = findTraceFromElement(node)
+    if (trace) return trace
+    node = node.parentElement
+  }
+  return null
+}
+
+/** `.astro` components have no runtime instance, so they are named by file. */
+export function componentFromSource(source: SourceLocation | null): ComponentInfo | null {
+  const name = source?.file.match(/([^/]+)\.astro$/)?.[1]
+  return name ? { name, file: source!.file } : null
 }

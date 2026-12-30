@@ -7,7 +7,8 @@ import MagicString from 'magic-string'
 import { SourceMapConsumer } from 'source-map-js'
 import { claudeAgent } from './claude-agent.js'
 import { codexAgent } from './codex-agent.js'
-import type { KapiOptions, KapiAgent, AgentClient } from './types.js'
+import { createTabClients } from './tab-clients.js'
+import type { KapiOptions, KapiAgent } from './types.js'
 
 export type { KapiOptions, KapiAgent } from './types.js'
 
@@ -113,29 +114,20 @@ export default function kapi(options: KapiOptions): Plugin {
       const runtime = agent === 'codex' ? codexAgent : claudeAgent
       runtime.start(cwd)
 
-      // Vite hands the event handler a fresh WebSocketClient wrapper but a
-      // stable underlying `.socket` per connection; key one AgentClient per
-      // socket so submit/stop/close all agree on identity and share a sender.
-      const clients = new Map<object, AgentClient>()
-      const clientFor = (c: { socket: object; send: (event: string, data?: unknown) => void }): AgentClient => {
-        let existing = clients.get(c.socket)
-        if (!existing) {
-          existing = { send: (event, data) => c.send(event, data) }
-          clients.set(c.socket, existing)
-        }
-        return existing
-      }
+      // Vite hands each handler a fresh WebSocketClient wrapper around a stable
+      // `.socket`. Tabs identify themselves so a reload keeps its run.
+      const tabs = createTabClients((client) => runtime.onClose(client))
 
-      server.ws.on('kapi:submit', (data: { prompt: string }, client) => runtime.submit(data.prompt, clientFor(client), cwd))
-      server.ws.on('kapi:stop', (_data, client) => runtime.stop(clientFor(client)))
+      server.ws.on('kapi:hello', (data: { tab: string }, client) => tabs.reconnect(data.tab, client))
+      server.ws.on('kapi:submit', (data: { tab: string; prompt: string }, client) =>
+        runtime.submit(data.prompt, tabs.clientFor(data.tab, client), cwd),
+      )
+      server.ws.on('kapi:stop', (data: { tab: string }, client) => {
+        runtime.stop(tabs.clientFor(data.tab, client))
+        tabs.stopped(data.tab)
+      })
       server.ws.on('connection', (socket) => {
-        socket.on('close', () => {
-          const existing = clients.get(socket)
-          if (existing) {
-            runtime.onClose(existing)
-            clients.delete(socket)
-          }
-        })
+        socket.on('close', () => tabs.disconnect(socket))
       })
     },
     resolveId(id: string) {

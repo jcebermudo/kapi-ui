@@ -6,6 +6,13 @@ let onCommentsDone: (() => void) | null = null
 let onCommentsProcessing: ((status: string) => void) | null = null
 let onCommentsError: ((message: string) => void) | null = null
 
+// Survives reloads of this tab, so the server can hand a running turn back.
+function tabId(): string {
+  const id = sessionStorage.getItem('kapi-tab') ?? Math.random().toString(36).slice(2)
+  sessionStorage.setItem('kapi-tab', id)
+  return id
+}
+
 export function connectSocket() {
   const hot = import.meta.hot
   if (!hot) {
@@ -15,18 +22,19 @@ export function connectSocket() {
   hot.on('kapi:done', () => onCommentsDone?.())
   hot.on('kapi:processing', (data: { status: string }) => onCommentsProcessing?.(data.status))
   hot.on('kapi:error', (data: { message: string }) => onCommentsError?.(data.message))
+  hot.send('kapi:hello', { tab: tabId() })
 }
 
 export function sendComments(prompt: string) {
   const hot = import.meta.hot
   if (!hot) return console.error('[kapi] cannot send comments: no HMR channel')
-  hot.send('kapi:submit', { prompt })
+  hot.send('kapi:submit', { tab: tabId(), prompt })
 }
 
 export function stopComments() {
   const hot = import.meta.hot
   if (!hot) return console.error('[kapi] cannot stop comments: no HMR channel')
-  hot.send('kapi:stop', {})
+  hot.send('kapi:stop', { tab: tabId() })
 }
 
 export function setOnCommentsDone(callback: () => void) {

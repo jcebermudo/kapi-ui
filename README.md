@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <strong>Point your coding agent at the exact component in your Vue or Nuxt app.</strong>
+  <strong>Point your coding agent at the exact component in your Vue, Nuxt, or Astro app.</strong>
 </p>
 
 <p align="center">
@@ -27,7 +27,7 @@
 
 ## Quick start
 
-Run Kapi from the root of your Vue or Nuxt project:
+Run Kapi from the root of your Vue, Nuxt, or Astro project:
 
 ```bash
 npx kapi-ui
@@ -42,6 +42,7 @@ Then run your dev server as usual and use the overlay to select and element and 
 
 - Vue with Vite
 - Nuxt
+- Astro 7
 
 ### Coding agents
 
@@ -54,7 +55,7 @@ Then run your dev server as usual and use the overlay to select and element and 
 Install Kapi as a dev dependency:
 
 ```bash
-npm install kapi -D
+npm install kapi-ui -D
 ```
 
 ### Vite and Vue
@@ -89,6 +90,25 @@ export default defineNuxtConfig({
   },
 })
 ```
+
+### Astro
+
+Add the Kapi integration to `astro.config.mjs`:
+
+```ts
+import { defineConfig } from 'astro/config'
+import kapi from 'kapi-ui/astro'
+
+export default defineConfig({
+  integrations: [kapi({ agent: 'claude' })],
+})
+```
+
+Keep in mind:
+
+- Kapi traces elements written in `.astro` files. Clicking inside a Vue, React, or other framework component points to the surrounding `.astro` element.
+- Source locations need Astro's dev toolbar setting. If `devToolbar.enabled` is `false` in your config, Kapi warns you and shows no locations.
+- Kapi only runs with `astro dev`. Nothing is added to your build.
 
 ## Configuration
 

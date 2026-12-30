@@ -609,13 +609,18 @@ function handleNavigation() {
   if (location.pathname === currentPathname) return
   currentPathname = location.pathname
   storageKey = `kapi-comments:${currentPathname}`
+  reloadComments()
+}
 
+// Also runs after an Astro page swap, which replaces every commented element.
+function reloadComments() {
   if (draft) cancelDraft()
   comments = []
 
   // Vue Router updates the DOM asynchronously after pushState/popstate fires,
   // so querying for saved selectors must wait a frame for the new page to render.
   requestAnimationFrame(() => {
+    comments = [] // a page swap and a URL change can both queue this
     loadFromStorage()
     render()
   })
@@ -636,6 +641,7 @@ function watchForNavigation() {
 
   window.addEventListener('popstate', handleNavigation)
   window.addEventListener('hashchange', handleNavigation)
+  document.addEventListener('astro:after-swap', reloadComments)
 }
 
 watchForNavigation()

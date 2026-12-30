@@ -1,4 +1,4 @@
-import { loadFile, writeFile } from 'magicast'
+import { builders, loadFile, writeFile } from 'magicast'
 import { addVitePlugin, addNuxtModule } from 'magicast/helpers'
 import { existsSync, readFileSync } from 'fs'
 import path from 'path'
@@ -17,22 +17,26 @@ export function installKapi(cwd: string) {
 }
 
 export const NUXT_CONFIG_CANDIDATES = ['nuxt.config.ts', 'nuxt.config.js', 'nuxt.config.mjs', 'nuxt.config.mts', 'nuxt.config.cjs']
+export const ASTRO_CONFIG_CANDIDATES = ['astro.config.mjs', 'astro.config.ts', 'astro.config.js', 'astro.config.mts', 'astro.config.cjs']
 export const VITE_CONFIG_CANDIDATES = ['vite.config.ts', 'vite.config.js', 'vite.config.mjs', 'vite.config.mts', 'vite.config.cjs']
 
-// kapi only supports Vue apps, so setup detects which of the two Vue build
-// tools it's dealing with instead of asking — a nuxt.config file means Nuxt
-// (Nuxt apps don't always list `vue` as a direct dependency), otherwise a
-// `vue` dependency means a plain Vite + Vue app.
+// kapi supports Nuxt, Astro, and Vite + Vue, so setup detects which one it's
+// dealing with instead of asking. A config file settles Nuxt or Astro (neither
+// always lists its UI library as a direct dependency). Astro is checked before
+// `vue`, since an Astro project may use Vue too.
 export function detectFramework(cwd: string): Framework | null {
-  if (NUXT_CONFIG_CANDIDATES.some((f) => existsSync(path.join(cwd, f)))) return 'nuxt'
+  const has = (files: string[]) => files.some((f) => existsSync(path.join(cwd, f)))
+  if (has(NUXT_CONFIG_CANDIDATES)) return 'nuxt'
+  if (has(ASTRO_CONFIG_CANDIDATES)) return 'astro'
 
   const pkgPath = path.join(cwd, 'package.json')
   if (!existsSync(pkgPath)) return null
 
   try {
     const pkg = JSON.parse(readFileSync(pkgPath, 'utf-8'))
-    const hasVue = Boolean(pkg.dependencies?.vue || pkg.devDependencies?.vue)
-    return hasVue ? 'vite' : null
+    const dependencies = { ...pkg.dependencies, ...pkg.devDependencies }
+    if (dependencies.astro) return 'astro'
+    return dependencies.vue ? 'vite' : null
   } catch {
     return null
   }
@@ -103,4 +107,31 @@ export async function injectNuxtModule(cwd: string, agent: AgentChoice) {
 
   await writeFile(mod, configPath)
   console.log(`✔ Added kapi module to ${configFile}`)
+}
+
+export async function injectAstroIntegration(cwd: string, agent: AgentChoice) {
+  const configFile = ASTRO_CONFIG_CANDIDATES.find((f) => existsSync(path.join(cwd, f)))
+
+  if (!configFile) {
+    throw new Error('No astro.config found.')
+  }
+
+  const configPath = path.join(cwd, configFile)
+  const integrationSpecifier = `${KAPI_PACKAGE_NAME}/astro`
+
+  if (readFileSync(configPath, 'utf-8').includes(integrationSpecifier)) {
+    console.log(`✔ kapi integration already configured in ${configFile}`)
+    return
+  }
+
+  const mod = await loadFile(configPath)
+  const exported = mod.exports.default
+  const config = exported.$type === 'function-call' ? exported.$args[0] : exported
+
+  mod.imports.$add({ from: integrationSpecifier, imported: 'default', local: 'kapi' })
+  config.integrations ||= []
+  config.integrations.push(builders.functionCall('kapi', { agent }))
+
+  await writeFile(mod, configPath)
+  console.log(`✔ Added kapi integration to ${configFile}`)
 }

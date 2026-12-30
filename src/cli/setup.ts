@@ -4,6 +4,7 @@ import {
   installKapi,
   injectVitePlugin,
   injectNuxtModule,
+  injectAstroIntegration,
   detectFramework,
   detectInstalledAgents,
   KAPI_PACKAGE_NAME,
@@ -27,6 +28,19 @@ Add this manually to your nuxt.config:
   export default defineNuxtConfig({
     modules: ['${KAPI_PACKAGE_NAME}/nuxt'],
     kapi: { agent: ${agentConfigValue(agent)} },
+  })
+`,
+  },
+  astro: {
+    label: 'Astro',
+    inject: injectAstroIntegration,
+    manualInstructions: (agent) => `
+Add this manually to your astro.config:
+
+  import kapi from '${KAPI_PACKAGE_NAME}/astro'
+
+  export default defineConfig({
+    integrations: [kapi({ agent: ${agentConfigValue(agent)} })],
   })
 `,
   },
@@ -119,6 +133,7 @@ function promptSelect<T>(question: string, options: SelectOption<T>[], defaultIn
 function parseFrameworkFlag(): Framework | null {
   const args = process.argv.slice(2)
   if (args.includes('--nuxt')) return 'nuxt'
+  if (args.includes('--astro')) return 'astro'
   if (args.includes('--vite')) return 'vite'
   return null
 }
@@ -191,9 +206,9 @@ async function setup() {
   const framework = parseFrameworkFlag() ?? detectFramework(cwd)
 
   if (!framework) {
-    console.error(`Could not detect a Vue project in ${cwd}.`)
-    console.error(`kapi-ui only supports Vue apps (Vite + Vue, or Nuxt).`)
-    console.error(`If this is a Vue project, re-run with --vite or --nuxt to skip detection.`)
+    console.error(`Could not detect a Vue or Astro project in ${cwd}.`)
+    console.error(`kapi-ui supports Vite + Vue, Nuxt, and Astro.`)
+    console.error(`If this is one of those, re-run with --vite, --nuxt, or --astro to skip detection.`)
     process.exit(1)
   }
 

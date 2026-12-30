@@ -2,7 +2,7 @@
 // comments, trace-record). Kept separate from implementation so the shapes
 // can be referenced without pulling in a module's runtime code.
 
-/** A resolved location in the original `.vue` source. */
+/** A resolved location in the original `.vue` or `.astro` source. */
 export interface SourceLocation {
   file: string
   line: number

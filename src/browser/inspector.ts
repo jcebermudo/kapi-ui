@@ -1,5 +1,7 @@
 import type { SourceLocation, ComponentInfo, VueComponentInstance, ElementLocation } from './types.js'
-import { findTraceFromElement } from './trace-record.js'
+import { findTraceFromElement, findSourceLocation as getSourceLocation, componentFromSource } from './trace-record.js'
+
+export { getSourceLocation }
 
 const HIGHLIGHT_COLOR = '34, 197, 94' // green-500, as an rgb triplet for reuse in rgba()
 const SELECTION_COLOR = '34, 197, 94' // green-500, matches single-select highlight; for multi-select outlines/marquee
@@ -37,6 +39,7 @@ let justBoxSelected = false // swallows the click that follows a drag-release
 function ensureMarqueeEl(): HTMLDivElement {
   if (marqueeEl) return marqueeEl
   const el = document.createElement('div')
+  el.dataset.kapiUi = ''
   el.style.cssText = `
     position: fixed;
     pointer-events: none;
@@ -68,6 +71,7 @@ function paintOutlines() {
   selectionOutlineEls.forEach((el) => el.remove())
   selectionOutlineEls = outlineTargets.map((el) => {
     const box = document.createElement('div')
+    box.dataset.kapiUi = ''
     const rect = el.getBoundingClientRect()
     box.style.cssText = `
       position: fixed;
@@ -194,6 +198,7 @@ function ensureHighlightEl(): HTMLDivElement {
   if (highlightEl) return highlightEl
 
   const el = document.createElement('div')
+  el.dataset.kapiUi = ''
   el.style.cssText = `
     position: fixed;
     top: 0;
@@ -243,6 +248,7 @@ function ensureBlockerEl(): HTMLDivElement {
   if (blockerEl) return blockerEl
 
   const el = document.createElement('div')
+  el.dataset.kapiUi = ''
   el.style.cssText = `
     position: fixed;
     inset: 0;
@@ -282,28 +288,12 @@ function buildSelectorPath(el: Element): string {
   return parts.join(' > ') || el.tagName.toLowerCase()
 }
 
-// Most elements resolve directly via `el.__vnode` (see trace-record.ts). The
-// ancestor walk below exists for the elements that can't: plain text nodes
-// (no vnode at all), `_createStaticVNode` content (raw innerHTML — Vue never
-// creates individual vnodes for its inner elements), and vnodes Vue cloned
-// *with* extra props (`cloneVNode(vnode, extraProps)` builds a fresh `props`
-// object via `mergeProps`, breaking the WeakMap identity link — a clone with
-// no extraProps reuses the same `props` reference and resolves directly).
-// In all of these, the nearest traced ancestor is the best available
-// approximation.
-export function getSourceLocation(el: Element): SourceLocation | null {
-  let node: Element | null = el
-  while (node) {
-    const trace = findTraceFromElement(node)
-    if (trace) return trace
-    node = node.parentElement
-  }
-  return null
-}
-
 let warnedMissingComponentInfo = false
 
 export function getComponentInfo(el: Element): ComponentInfo | null {
+  const astroComponent = componentFromSource(getSourceLocation(el))
+  if (astroComponent) return astroComponent
+
   const instance = (el as Element & { __vueParentComponent?: VueComponentInstance }).__vueParentComponent
 
   if (!instance) {
