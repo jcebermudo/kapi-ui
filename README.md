@@ -27,11 +27,11 @@
 
 ## What it supports
 
-| Your app | How Kapi UI is added |
-|---|---|
+| Your app      | How Kapi UI is added  |
+| ------------- | --------------------- |
 | Vue with Vite | `kapi-ui/vite-plugin` |
-| Nuxt | `kapi-ui/nuxt` |
-| Astro 7 | `kapi-ui/astro` |
+| Nuxt          | `kapi-ui/nuxt`        |
+| Astro 7       | `kapi-ui/astro`       |
 
 You can send comments to Claude Code or Codex CLI (experimental), or copy them into any other coding agent. To send them directly, install the agent's CLI and sign in first.
 
