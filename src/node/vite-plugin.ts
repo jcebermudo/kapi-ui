@@ -81,6 +81,10 @@ function resolveAgent(agent: KapiOptions['agent']): KapiAgent | false {
   )
 }
 
+// Outlives the plugin instance: a dev server restart (say, a config edit)
+// builds a new plugin while the agent run carries on.
+let tabs: ReturnType<typeof createTabClients> | undefined
+
 export default function kapi(options: KapiOptions): Plugin {
   const agent = resolveAgent(options?.agent)
   let started = false
@@ -116,15 +120,16 @@ export default function kapi(options: KapiOptions): Plugin {
 
       // Vite hands each handler a fresh WebSocketClient wrapper around a stable
       // `.socket`. Tabs identify themselves so a reload keeps its run.
-      const tabs = createTabClients((client) => runtime.onClose(client))
+      tabs ??= createTabClients((client) => runtime.onClose(client))
+      const { clientFor, reconnect, disconnect } = tabs
 
-      server.ws.on('kapi:hello', (data: { tab: string }, client) => tabs.reconnect(data.tab, client))
+      server.ws.on('kapi:hello', (data: { tab: string }, client) => reconnect(data.tab, client))
       server.ws.on('kapi:submit', (data: { tab: string; prompt: string }, client) =>
-        runtime.submit(data.prompt, tabs.clientFor(data.tab, client), cwd),
+        runtime.submit(data.prompt, clientFor(data.tab, client), cwd),
       )
-      server.ws.on('kapi:stop', (data: { tab: string }, client) => runtime.stop(tabs.clientFor(data.tab, client)))
+      server.ws.on('kapi:stop', (data: { tab: string }, client) => runtime.stop(clientFor(data.tab, client)))
       server.ws.on('connection', (socket) => {
-        socket.on('close', () => tabs.disconnect(socket))
+        socket.on('close', () => disconnect(socket))
       })
     },
     resolveId(id: string) {

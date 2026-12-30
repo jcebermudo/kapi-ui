@@ -9,10 +9,9 @@ export interface AgentSession {
   id: string
 }
 
-// One connected tab, as the agents see it. The vite plugin builds a stable
-// instance per connection (see configureServer) from Vite's HMR client, so
-// its object identity doubles as the map key for tracking which tab a turn
-// belongs to, and `send` pushes a custom HMR event back to that one tab.
+// One browser tab, as the agents see it. tab-clients.ts keeps one instance per
+// tab, across reloads and reconnects, so its object identity tracks which tab a
+// turn belongs to, and `send` pushes a custom HMR event back to that tab.
 export interface AgentClient {
   send(event: string, data?: unknown): void
 }

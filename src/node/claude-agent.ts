@@ -119,7 +119,12 @@ function ensureClaudeProc(): ChildProcess | null {
     console.error('[kapi] claude stdin error:', err)
   })
   claude.on('close', () => {
-    if (claudeProc === claude) claudeProc = null
+    if (claudeProc === claude) {
+      claudeProc = null
+      // It exited mid-turn without reporting a result (crash, not logged in).
+      activeClient?.send('kapi:error', { message: 'Claude exited before finishing' })
+      activeClient = null
+    }
     // A queued turn (or the killed-and-stopped one's successor) respawns
     // the process, resuming the same session via --resume.
     busy = false

@@ -35,8 +35,17 @@ const again = tab()
 tabs.reconnect('a', again)
 assert.deepEqual(again.received, [])
 
-// A closed tab that never returns is cancelled.
+// A second turn that starts while the tab is away replaces the first's result.
 tabs.disconnect(again.socket)
+client.send('kapi:done')
+client.send('kapi:processing', { status: 'Next' })
+const last = tab()
+tabs.reconnect('a', last)
+assert.deepEqual(last.received, [['kapi:processing', { status: 'Next' }]])
+client.send('kapi:done')
+
+// A closed tab that never returns is cancelled.
+tabs.disconnect(last.socket)
 await wait(40)
 assert.deepEqual(dropped, [client])
 

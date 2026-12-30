@@ -33,6 +33,8 @@ export function createTabClients(onGone: (client: AgentClient) => void, graceMs 
           client: {
             send(event, data) {
               created.status = event === 'kapi:processing' ? data : undefined
+              // A new turn makes an undelivered result from the last one stale.
+              if (event === 'kapi:processing') created.missed = undefined
               if (created.connection) created.connection.send(event, data)
               else if (event !== 'kapi:processing') created.missed = [event, data]
             },
