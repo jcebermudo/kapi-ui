@@ -52,7 +52,7 @@ export function findTraceFromElement(el: Element): SourceLocation | null {
 // Some elements have no location of their own: plain text wrappers,
 // `_createStaticVNode` content (raw innerHTML), vnodes cloned with extra props
 // (which breaks the WeakMap identity link), or markup rendered by a framework
-// island. The nearest traced ancestor is the best available approximation.
+// island. The nearest ancestor with a location is the best available approximation.
 export function findSourceLocation(el: Element): SourceLocation | null {
   let node: Element | null = el
   while (node) {

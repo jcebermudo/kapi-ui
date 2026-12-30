@@ -122,10 +122,7 @@ export default function kapi(options: KapiOptions): Plugin {
       server.ws.on('kapi:submit', (data: { tab: string; prompt: string }, client) =>
         runtime.submit(data.prompt, tabs.clientFor(data.tab, client), cwd),
       )
-      server.ws.on('kapi:stop', (data: { tab: string }, client) => {
-        runtime.stop(tabs.clientFor(data.tab, client))
-        tabs.stopped(data.tab)
-      })
+      server.ws.on('kapi:stop', (data: { tab: string }, client) => runtime.stop(tabs.clientFor(data.tab, client)))
       server.ws.on('connection', (socket) => {
         socket.on('close', () => tabs.disconnect(socket))
       })

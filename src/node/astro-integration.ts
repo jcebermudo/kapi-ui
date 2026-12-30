@@ -19,7 +19,7 @@ export default function kapi(options: KapiOptions) {
       'astro:config:setup': ({ command, config, updateConfig, injectScript, logger }: ConfigSetup) => {
         if (command !== 'dev') return
 
-        // Vue tracing is left out: in Astro, islands resolve to the
+        // Vue instrumentation is left out: in Astro, islands resolve to the
         // surrounding .astro element.
         const { transform, transformIndexHtml, ...plugin } = kapiVitePlugin(options)
         updateConfig({ vite: { plugins: [plugin] } })

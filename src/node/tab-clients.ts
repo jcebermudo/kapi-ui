@@ -16,7 +16,7 @@ interface Tab {
 // One AgentClient per browser tab, not per socket: Astro reloads the page on
 // every `.astro` edit, so the agent's own first edit disconnects the tab. Only
 // a tab that stays away for `graceMs` counts as closed.
-export function createTabClients(onGone: (client: AgentClient) => void, graceMs = 10_000) {
+export function createTabClients(onGone: (client: AgentClient) => void, graceMs = 60_000) {
   const tabs = new Map<string, Tab>()
 
   const attach = (tab: Tab, connection: Connection) => {
@@ -50,11 +50,6 @@ export function createTabClients(onGone: (client: AgentClient) => void, graceMs 
       if (tab.missed) connection.send(...tab.missed)
       else if (tab.status !== undefined) connection.send('kapi:processing', tab.status)
       tab.missed = undefined
-    },
-    // Forget a stopped run's progress so a reload doesn't bring it back.
-    stopped(id: string) {
-      const tab = tabs.get(id)
-      if (tab) tab.status = undefined
     },
     disconnect(socket: object) {
       for (const [id, tab] of tabs) {

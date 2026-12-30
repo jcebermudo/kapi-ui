@@ -1,6 +1,7 @@
 /**
  * Copies Astro's dev-only source attributes into a shared store, because the
- * dev toolbar's audit removes them from the page (see docs/adr/0001).
+ * dev toolbar's audit removes them from the page (see docs/adr/0001). Also carries
+ * the overlay across <ClientRouter /> page swaps.
  *
  * The Astro integration inlines this function's own source text into <head> so
  * it runs before any element is parsed: it must not use anything from outside

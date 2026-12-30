@@ -1,7 +1,5 @@
 import type { SourceLocation, ComponentInfo, VueComponentInstance, ElementLocation } from './types.js'
-import { findTraceFromElement, findSourceLocation as getSourceLocation, componentFromSource } from './trace-record.js'
-
-export { getSourceLocation }
+import { findTraceFromElement, findSourceLocation, componentFromSource } from './trace-record.js'
 
 const HIGHLIGHT_COLOR = '34, 197, 94' // green-500, as an rgb triplet for reuse in rgba()
 const SELECTION_COLOR = '34, 197, 94' // green-500, matches single-select highlight; for multi-select outlines/marquee
@@ -291,7 +289,7 @@ function buildSelectorPath(el: Element): string {
 let warnedMissingComponentInfo = false
 
 export function getComponentInfo(el: Element): ComponentInfo | null {
-  const astroComponent = componentFromSource(getSourceLocation(el))
+  const astroComponent = componentFromSource(findSourceLocation(el))
   if (astroComponent) return astroComponent
 
   const instance = (el as Element & { __vueParentComponent?: VueComponentInstance }).__vueParentComponent
@@ -335,7 +333,7 @@ export function describeElement(el: Element): ElementLocation {
     id: el.id || null,
     classes: [...el.classList],
     selector: buildSelectorPath(el),
-    source: getSourceLocation(el),
+    source: findSourceLocation(el),
     component: getComponentInfo(el),
   }
 }

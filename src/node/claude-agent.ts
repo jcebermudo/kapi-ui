@@ -183,6 +183,10 @@ export const claudeAgent: AgentRuntime = {
     }
     if (activeClient === client && claudeProc) {
       console.log('[kapi] stopping claude process')
+      // A killed process reports no result, so end the turn here; late output
+      // from it then has nobody to notify.
+      activeClient.send('kapi:done')
+      activeClient = null
       claudeProc.kill()
       // close handler respawns the process (resuming the session) so the
       // next queued turn — from any tab — continues normally.

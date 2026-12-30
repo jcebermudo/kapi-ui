@@ -106,7 +106,7 @@ export default defineConfig({
 
 Keep in mind:
 
-- Kapi traces elements written in `.astro` files. Clicking inside a Vue, React, or other framework component points to the surrounding `.astro` element.
+- Kapi finds source locations for elements written in `.astro` files. Clicking inside a Vue, React, or other framework component points to the surrounding `.astro` element.
 - Source locations need Astro's dev toolbar setting. If `devToolbar.enabled` is `false` in your config, Kapi warns you and shows no locations.
 - Kapi only runs with `astro dev`. Nothing is added to your build.
 

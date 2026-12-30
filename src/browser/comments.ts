@@ -2,7 +2,6 @@ import {
   lockHighlightOn,
   unlockHighlight,
   clearHighlightIfNotInspecting,
-  getSourceLocation,
   getComponentInfo,
   renderComponentBadge,
   isDisabled,
@@ -12,6 +11,7 @@ import {
   previewElements,
   clearPreview,
 } from './inspector.js'
+import { findSourceLocation } from './trace-record.js'
 import { ARROW_SVG, DELETE_SVG } from './icons.js'
 import type { CommentEntry, CommentTarget, ComponentInfo, Draft, SourceLocation, StoredComment } from './types.js'
 import STYLES from './styles/comments.css?inline'
@@ -406,7 +406,7 @@ function submitDraft(rawText: string) {
   if (draft.els) {
     const targets: CommentTarget[] = draft.els.map((el) => ({
       el,
-      source: getSourceLocation(el),
+      source: findSourceLocation(el),
       component: getComponentInfo(el),
     }))
     comments.push({
@@ -429,7 +429,7 @@ function submitDraft(rawText: string) {
       ratioX: draft.ratioX,
       ratioY: draft.ratioY,
       text,
-      source: getSourceLocation(draft.el),
+      source: findSourceLocation(draft.el),
       component: getComponentInfo(draft.el),
     })
   }

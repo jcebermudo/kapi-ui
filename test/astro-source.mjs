@@ -26,7 +26,14 @@ globalThis.MutationObserver = class {
 const attrs = astro('/app/src/components/Card.astro', '1:19')
 const plain = element()
 const card = element(attrs, [plain])
-const document = { querySelectorAll: () => [card, plain], addEventListener() {} }
+const listeners = {}
+const overlay = element()
+const appended = []
+const document = {
+  querySelectorAll: (selector) => (selector.includes('kapi-overlay') ? [overlay] : [card, plain]),
+  addEventListener: (name, listener) => (listeners[name] = listener),
+  body: { append: (...nodes) => appended.push(...nodes) },
+}
 
 // Run it the way the page does: as a standalone inline script.
 new Function('document', `(${captureAstroSources})(document, '/app')`)(document)
@@ -46,5 +53,10 @@ const nested = element(astro('/app/src/pages/about.astro', '7:15'))
 onMutation([{ addedNodes: [element({}, [nested]), { nodeType: 3 }] }])
 assert.deepEqual(findSourceLocation(nested), { file: 'src/pages/about.astro', line: 7, column: 15 })
 assert.equal(findSourceLocation(element()), null)
+
+// A page swap replaces <body>; the overlay is carried over.
+listeners['astro:before-swap']()
+listeners['astro:after-swap']()
+assert.deepEqual(appended, [overlay])
 
 console.log('Astro source-location checks passed.')
